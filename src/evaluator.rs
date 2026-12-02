@@ -5,6 +5,7 @@ use std::fmt;
 use std::rc::Rc;
 use crate::callable::{Callable, UserFunction};
 use crate::natives;
+use std::cell::RefCell;
 
 // in 5PR3: Debug + PartialEq removed
 // compiler can't auto-write them for a trait object 
@@ -15,6 +16,7 @@ pub enum Value {
     Bool(bool),
     Nil,
     Callable(Rc<dyn Callable>),
+    Array(Rc<RefCell<Vec<Value>>>),
 }
 
 #[derive(Debug)]
