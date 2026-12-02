@@ -302,11 +302,19 @@ impl Parser {
         self.call()
     }  
     
-    // call -> primary ( "(" arguments? ")" )*
+    // call -> primary ( "(" arguments? ")" | "[" expression "]" )*
     fn call(&mut self) -> PResult<Expr> {
         let mut expr = self.primary()?;
-        while self.matches(&[TokenList::LeftParen]) {
-            expr = self.finish_call(expr)?;
+        loop {
+            if self.matches(&[TokenList::LeftParen]) {
+                expr = self.finish_call(expr)?;
+            } else if self.matches(&[TokenList::LeftBracket]) {
+                let index = self.expression()?;
+                let bracket = self.consume(TokenList::RightBracket, "Expect ']' after index.")?;
+                expr = Expr::Index { object: Box::new(expr), bracket, index: Box::new(index) };
+            } else {
+                break;
+            }
         }
         Ok(expr)
     }
