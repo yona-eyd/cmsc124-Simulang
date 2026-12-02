@@ -35,6 +35,18 @@ pub enum Expr {
         paren: Token,           // closing ")"
         arguments: Vec<Expr>
     },
+    Array(Vec<Expr>),                       // [a, b, c]
+    Index {
+        object: Box<Expr>,
+        bracket: Token,                     // closing "]", so errors can cite a line
+        index: Box<Expr>,
+    },
+    IndexAssign {                           // a[i] = value
+        object: Box<Expr>,
+        bracket: Token,
+        index: Box<Expr>,
+        value: Box<Expr>,
+    },
 }
 
 #[derive(Debug)]
