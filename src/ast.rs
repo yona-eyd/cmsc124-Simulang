@@ -102,6 +102,15 @@ impl fmt::Display for Expr {
                 for a in arguments { write!(f, " {a}")?; }
                 write!(f, ")")
             }
+            Expr::Array(items) => {
+                write!(f, "(array")?;
+                for item in items { write!(f, " {item}")?; }
+                write!(f, ")")
+            }
+            Expr::Index { object, index, .. } => write!(f, "(index {object} {index})"),
+            Expr::IndexAssign { object, index, value, .. } => {
+                write!(f, "(index= {object} {index} {value})")
+            }
         }
     }
 }
