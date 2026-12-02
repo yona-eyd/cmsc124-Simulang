@@ -351,6 +351,20 @@ impl Parser {
                 self.consume(TokenList::RightParen, "Expect ')' after expression.")?;
                 return Ok(Expr::Grouping(Box::new(inner)));
             }
+            TokenList::LeftBracket => {
+                self.advance();                     // consume "["
+                let mut elements = Vec::new();
+                if !self.check(TokenList::RightBracket) {   // guard allows []
+                    loop {
+                        elements.push(self.expression()?);
+                        if !self.matches(&[TokenList::Comma]) {
+                            break;
+                        }
+                    }
+                }
+                self.consume(TokenList::RightBracket, "Expect ']' after array elements.")?;
+                return Ok(Expr::Array(elements));
+            }
             _ =>return Err(self.error_at(&tok, "Expect expression.")),
         };
         self.advance();
