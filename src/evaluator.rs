@@ -60,6 +60,7 @@ pub fn is_equal(a: &Value, b: &Value) -> bool {
         (Value::Nil, Value::Nil) => true,
         // returns true only when x and y are the very same object
         (Value::Callable(x), Value::Callable(y)) => Rc::ptr_eq(x, y),
+        (Value::Array(x), Value::Array(y)) => Rc::ptr_eq(x, y),
         _ => false
     }
 }
@@ -80,6 +81,14 @@ impl fmt::Display for Value {
             Value::Bool(b)      => write!(f, "{}", b),
             Value::Nil          => write!(f, "nil"),
             Value::Callable(c)  => write!(f, "{}", c.describe()),
+            Value::Array(items) => {
+                write!(f, "[")?;
+                for (i, v) in items.borrow().iter().enumerate() {
+                    if i > 0 { write!(f, ", ")?; }
+                    write!(f, "{v}")?;
+                }
+                write!(f, "]")
+            }
           
         }
     }
