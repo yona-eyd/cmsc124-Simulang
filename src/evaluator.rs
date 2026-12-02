@@ -120,6 +120,21 @@ fn check_arity(paren: &Token, expected: usize, got: usize) -> Result<(), Runtime
     }
 }
 
+fn check_index(bracket: &Token, index: &Value, len: usize) -> Result<usize, RuntimeError> {
+    let n = match index {
+        Value::Num(n) => *n,
+        _ => return Err(RuntimeError::new(bracket, "Index must be a number.")),
+    };
+    if n < 0.0 || n.fract() != 0.0 {
+        return Err(RuntimeError::new(bracket, "Index must be a non-negative whole number."));
+    }
+    let i = n as usize;
+    if i >= len {
+        return Err(RuntimeError::new(bracket, &format!("Index {i} out of range for length {len}.")));
+    }
+    Ok(i)
+}
+
 pub struct Interpreter {
     context: ContextRef,
     pub(crate) rng_state: u64,
