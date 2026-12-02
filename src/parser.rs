@@ -219,6 +219,9 @@ impl Parser {
 
             return match expr {
                 Expr::Variable(name) => Ok(Expr::Assign {name, value:Box::new(value)}),
+                Expr::Index { object, bracket, index } => Ok(Expr::IndexAssign {
+                    object, bracket, index, value: Box::new(value),
+                }),
                 _ => {
                     //report error but keep parsing
                     //target is just invalid
