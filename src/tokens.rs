@@ -8,6 +8,8 @@ pub enum TokenList{
     RightParen,
     LeftBrace,
     RightBrace,
+    LeftBracket,
+    RightBracket,
     Comma,
     Dot,
     Plus,
