@@ -149,6 +149,8 @@ impl Scanner {
             ')' => Some(self.make_token(TokenList::RightParen)),
             '{' => Some(self.make_token(TokenList::LeftBrace)),
             '}' => Some(self.make_token(TokenList::RightBrace)),
+            '[' => Some(self.make_token(TokenList::LeftBracket)),
+            ']' => Some(self.make_token(TokenList::RightBracket)),
             ',' => Some(self.make_token(TokenList::Comma)),
             '.' => Some(self.make_token(TokenList::Dot)),
             '+' => Some(self.make_token(TokenList::Plus)),
