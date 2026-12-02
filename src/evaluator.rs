@@ -280,6 +280,42 @@ impl Interpreter {
                     _ => Err(RuntimeError::new(paren, "Can only call functions.")),
                 }
             }
+
+            Expr::Array(elements) => {
+                let mut items = Vec::new();
+                for e in elements {
+                    items.push(self.evaluate(e)?);      // left to right
+                }
+                Ok(Value::Array(Rc::new(RefCell::new(items))))
+            }
+
+            Expr::Index { object, bracket, index } => {
+                let obj = self.evaluate(object)?;
+                let idx = self.evaluate(index)?;
+                match obj {
+                    Value::Array(items) => {
+                        let items = items.borrow();
+                        let i = check_index(bracket, &idx, items.len())?;
+                        Ok(items[i].clone())
+                    }
+                    _ => Err(RuntimeError::new(bracket, "Can only index arrays.")),
+                }
+            }
+
+            Expr::IndexAssign { object, bracket, index, value } => {
+                let obj = self.evaluate(object)?;
+                let idx = self.evaluate(index)?;
+                let val = self.evaluate(value)?;        // evaluated before borrow_mut
+                match obj {
+                    Value::Array(items) => {
+                        let mut items = items.borrow_mut();
+                        let i = check_index(bracket, &idx, items.len())?;
+                        items[i] = val.clone();
+                        Ok(val)                         // assignment yields the assigned value
+                    }
+                    _ => Err(RuntimeError::new(bracket, "Can only index arrays.")),
+                }
+            }
         }
     }
 
