@@ -52,8 +52,6 @@ pub enum TokenList{
     Identifier,
 
     Law,
-    Entity,
-
 }
 
 // define what values a token can have

@@ -88,7 +88,6 @@ impl Parser {
                 | TokenList::Until
                 | TokenList::Evolve
                 | TokenList::Law
-                | TokenList::Entity => return,
                 _ => {}
             }
             self.advance();
