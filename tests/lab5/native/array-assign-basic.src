@@ -1,0 +1,5 @@
+var a = [0, 0, 0];
+a[1] = 7;
+print a;          // expect: [0, 7, 0]
+print a[1] = 9;   // expect: 9
+print a;          // expect: [0, 9, 0]
