@@ -1,4 +1,4 @@
-# SimuLang - A Simulator Language
+# Simulang - A Simulator Language
 
 ## Creators
 
@@ -7,84 +7,55 @@
 
 ## Overview
 
-Simulang is a constraint-based language for people who would rather describe a system than script it. Instead of loops, a program declares entities (things that hold state) and laws (rules that act on them), then lets the system evolve until a stated condition holds. Writing it feels like setting up the rules of a small world and watching it settle, rather than stepping through instructions one at a time.
+Simulang is an imperative language for simulation, built for people who like to describe how a system changes over time. A program keeps its state in variables, packages its rules as laws (functions that can read and change that state), and lets the system evolve by repeating a step until a stated condition holds. Writing it feels like setting up the rules of a small world and letting it run until it settles.
 
 ## Host language and build
 
-- Host language: Rust 1.98.0
-- Version metadata: [file that pins it, e.g. rust-toolchain.toml, go.mod]
+- Host language: Rust (stable channel; built and tested with rustc 1.98.0)
+- Version metadata: `rust-toolchain.toml` (channel = "stable")
 - Build: `./build.sh`
-- [Anything a fresh clone needs to know.]
+- - A fresh clone needs Rust (via rustup) to build and run programs. Python 3 is needed only to run the tests (`run_tests.py`). 
+- `build.sh` and `run` are shell scripts. On Windows, use Git Bash. On Linux and macOS, run `chmod +x build.sh run` first if they aren't executable.
+
 
 ## Running it
 
-
 | Command | What it does |
 |---|---|
-| `./run <file>` | [Executes a program. Only print statements produce output] |
-| `./run --tokenize <file>` | [Prints the token stream.] |
-| `./run --parse <file>` | [Prints the parsed tree.] |
-| `./run --eval <file>` | [Evaluates each expression and prints its value.] |
-| `./run` | [Starts the REPL.] |
+| `./run <file>` | Scans, parses and runs the program. Only `print` statements produce output. |
+| `./run --tokenize <file>` | Prints the token stream. |
+| `./run --parse <file>` | Prints the parsed tree, one statement per line. |
+| `./run --eval <file>` | Evaluates each expression or print statement and print its value. Other statements are rejected (exit 65). |
+| `./run` | Starts the REPL: one line at a time, state kept between lines, bare expressions print their value, errors doesn't end the session. |
 
 
-Exit codes: 0 when file scans with no errors, 65 when scanner rejects an input, 66 for a missing or unreadable file, 70 on runtime errors.
+Exit codes: 0 when the program ran to completion, 64 for wrong command-line usage, 65 for lextical or syntax error (nothing runs), 66 for a missing or unreadable file, 70 on runtime errors.
 
 ## File extension
 
-`.src` [Must match the `ext` field in every tests/lab*/manifest.json.]
+`.src`
 
 ## Lexical structure
 
 ### Keywords
 
-
-| Keyword | Purpose |
-| `entity` | Declares an entity, a named thing with its own  state |
-| `law` | Declares a rule that acts on entities |
-| `evolve` | Repeatedly applies laws; replaces loop |
-| `until` | Gives the stopping condition of an `evolve` |
-| `when` | Conditional (the language's if) |
-| `otherwise` | Conditional (the language's else) |
-| `var` | Declares a variable |
-| `print` | Prints a value |
-| `return` | Returns a value from a law |
-| `and` | Logical conjuction |
-| `or` | Logical disjunction |
-| `true` | Boolean literal |
-| `false` | Boolean literal |
-| `nil` | The absence of a value |
-
-### Operators
-
-
-| Operator | Category |  Operands  | Associativity |             Precedence           |
-|----------|----------|------------|---------------|----------------------------------|
-|   `(`    | grouping |    none    |      none     | highest, overides all precedence |
-|   `)`    | grouping |    none    |      none     | highest, overides all precedence |
-|   `{`    |  block   |    none    |      none     |             none                 |
-|   `}`    |  block   |    none    |      none     |             none                 |
-|   `,`    |separator   |    none    |      none     |             none                 |
-|   `:`    |separator |    none    |      none     |             none                 |
-|   `;`    |separator |    none    |      none     |             none                 |
-|   `->`    | arrow   |    none    |      none     |             none                 |
-|   `.`    |separator |    none    |      none     |             none                 |
-|   `+`,`-`|arithmetic|   binary   |      left     |             3                 |
-|   `-`    |arithmetic|binary/unary|      none     |             none                 |
-|   `*`    |arithmetic|   binary   |      none     |             none                 |
-|   `/`    |arithmetic|    none    |      none     |             none                 |
-| `!` | logical | unary | right | 1 |
-| `-` (unary) | arithmetic | unary | right | 1 |
+| Operator | Category | Operands | Associativity | Precedence (0 = tightest) |
+|---|---|---|---|---|
+| `( )` grouping | grouping | one expression | none | overrides all precedence |
+| `f( )` call | postfix | callee and 0+ arguments | left | 0 |
+| `!` `-` (unary) | logical / arithmetic | unary | right | 1 |
 | `*` `/` `%` | arithmetic | binary | left | 2 |
 | `+` `-` | arithmetic | binary | left | 3 |
 | `<` `<=` `>` `>=` | comparison | binary | left | 4 |
 | `==` `!=` | equality | binary | left | 5 |
 | `and` | logical | binary | left | 6 |
 | `or` | logical | binary | left | 7 |
-| `=` | assignment | binary | right | 8 (lowest) |
+| `=` | assignment | binary | right | 8 (loosest) |
+
+#### Additional Tokens
+`{ }` delimits blocks, `,` separates parameters and arguments, and  `;` terminates statements. `:`, `->` and `.` are scanned but no grammar rule uses them yet.
 
 ### Literals
-
 
 | Kind | Syntax | Produces |
 |---|---|---|
@@ -176,7 +147,16 @@ Notes:
 ## Parse output format
 
 ```
-one line of real --parse output, e.g. (* (group (+ 1.0 2.0)) 3.0)
+(+ 1.0 2.0)                                one binary expression
+(print (call add 1.0 2.0))                 print of a call
+(var x 1.0)                                declaration
+(= x (+ x 1.0))                            assignment
+(block (print x))                          block
+(when (> x 0.0) (print x))                 when without otherwise
+(evolve-until (== i 3.0) (block ...))      loop, condition checked first
+(evolve (block ...) until (== i 3.0))      loop, body runs at least once
+(law add (a b) (return (+ a b)))           function declaration
+(return)                                   bare return
 ```
 
 - Groupings print as: `(group <inner>)`, e.g.  `(group (+ 1.0 2.0))`
@@ -184,20 +164,24 @@ one line of real --parse output, e.g. (* (group (+ 1.0 2.0)) 3.0)
 
 ## Semantics
 
-### Values and types
+#### Values and types
 
-Four runtime values, stored in a Rust enum called Value:
-- Num(f64)
-- Str(String)
-- Bool(bool)
-- Nil
-A tagged enum lets us match on which kind a value is, and the compiler warns us if we forget a case.
+Five runtime values, stored in a Rust enum called `Value`. A tagged enum lets us match on which kind a value is, and the compiler warns us if we forget a case.
+
+- `Num(f64)`: a 64-bit floating-point number, written `42` or `3.14`. Whole numbers print without a decimal part (`10`, not `10.0`). It supports arithmetic and comparison, and it is truthy, including `0`. Equal only to another number with the same value. Dividing by zero (`/` or `%`) is a runtime error.
+- `Str(String)`: the text between double quotes, with no escape sequences. It prints without quotes. `+` joins two strings, and mixing a string with a number is a runtime error. Strings are compared by content, and an empty string is truthy. Ordering (`<`, `>`) is for numbers only, so it is a runtime error on strings.
+- `Bool(bool)`: `true` or `false`. It is produced by the literals, by comparison and equality operators, and by `!`. It prints as `true` or `false`. `false` is falsey, and `true` is truthy.
+- `Nil`: the absence of a value, written `nil`. It prints as `nil`, is falsey, and is equal only to `nil`. A function that has no `return` (or a bare `return;`) produces `nil`.
+- `Callable(Rc<dyn Callable>)`: a function created by `law`. It prints as `<law name>`, is truthy, and equals only itself (the same object).
+
+Values of different kinds are never equal (`1 == "1"` is `false`), and comparing them with `==` is not an error. Only `false` and `nil` are falsey. `and` and `or` return the operand that decided the result, not a forced boolean.
 
 ### Value printing
 
 - Numbers: whole numbers print without a decimal part (10, not 10.0); other numbers print as they are (2.5 prints as 2.5)
 - Nil: `nil`
 - Strings: without quotes
+- Functions: <law name>
 
 ### Truthiness
 
@@ -232,6 +216,16 @@ A tagged enum lets us match on which kind a value is, and the compiler warns us 
 - Non-callable gives `Can only call functions.`
 - A top-level `return` is a runtime error.
 
+#### Functions
+
+- `law name(params) { body }` creates a function value and defines it under `name` in the current scope. Declaring the same name twice in one scope is a runtime error.
+- Functions are first-class: they can be stored in variables, passed as arguments, and returned.
+- A call evaluates the callee, then the arguments left to right, then checks that the callee is a function and the argument count matches the parameter count.
+- Each call gets a fresh scope whose parent is the scope the law was declared in (lexical scope), not the caller's. Parameters are defined in it.
+- `return expr;` ends the call with that value. `return;` and falling off the end of the body both give `nil`. A return inside nested `when`, `evolve` or blocks still ends the whole call.
+- Recursion and mutual recursion work, because names are looked up when the call runs.
+- Closures: a law keeps its defining scope alive, so captured variables persist between calls. Each call to a factory creates its own scope, so two counters from one factory are independent.
+
 ## Native functions
 
 
@@ -252,6 +246,7 @@ Message format:
 
 | Failure | Exit code |
 |---|---|
+| Usage errror, e.g. wrong command-line usage | 64 |
 | Lexical error, e.g. an unexpected character (rejected before running) | 65 |
 | Syntax error, e.g. a missing ';' (rejected before running) | 65 |
 | Missing or unreadable file | 66 |
@@ -317,13 +312,19 @@ State is mutable because the focus of a rule-based simulation is how values evol
 4. scan_tokens() collects error in the file before returning rather than stopping at the first one.
 5. REPL scans one line at a time. A token split across multiple lines is read as undfinished and returns an error immediately.
 6. AST formats number with Rust's `{:?}` for `f64`, which switches to exponent form for values greater than or equal to 1e16 or less than 1e-4. (e.g. `10000000000000000;` prints `1e16`, `0.00001;` prints `1e-5`). Values in between print normally. 
-7. Parser only accepts and expects one expression per line since semicolon indicates end of expression.
-8. A variable's storage ends when its block exits;
+7. The REPL reads one line at a time, so a multi-line `law` or block must be put in a file.
+8. A function stored in the scope it captured forms a reference cycle, so such scopes are never freed before the program ends.
+9. Very deep recursion can overflow the host stack and crash instead of raising a runtime error.
+10. `entity` is reserved but not implemented. Using it is a syntax error, and closures are how state is kept between calls.
+11. `:`, `->` and `.` are valid tokens but no grammar rule uses them.
+12. `--eval` runs only expression and print statements.
 
 ## Changelog
 
 
 | Activity | What changed in the language |
 |---|---|
-| Lab 1 | Defined the token set: punctuation, arithmetic, comparison and equality operators, `->`, keywords (`entity`, `law`, `evolve`, `until`, `when`, `var`, `print`, `return`, `and`, `or`, `true`, `false`, `nil`), number and string literals, and identifiers |
-| Lab 5 | Added `when` / `otherwise` conditionals and the `evolve` loop in while and do-while forms. Extended the grammar and the `--parse` output for the new statements. |
+| Lab 2 | Added the parser, the grammar, and `--parse` output. |
+| Lab 3 | Added the evaluator: values, truthiness, operators, runtime errors (exit 70), and `--eval`. |
+| Lab 4 | Added `var`, assignment, blocks, scopes (Context), plain `./run`, and the REPL keeping state. |
+| Lab 5 | Added `when` / `otherwise`, `evolve` (while and do-while), `law` functions, calls, `return`, closures, native functions, and arity checking. |

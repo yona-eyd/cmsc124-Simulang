@@ -231,7 +231,6 @@ fn keyword_type(text: &str) -> Option<TokenList> {
         "return" => TokenList::Return,
         "var" => TokenList::Var,
         "law" => TokenList::Law,
-        "entity" => TokenList::Entity,
         _ => return None,
     })
 }
