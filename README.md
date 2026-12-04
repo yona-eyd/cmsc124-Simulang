@@ -39,6 +39,22 @@ Exit codes: 0 when the program ran to completion, 64 for wrong command-line usag
 
 ### Keywords
 
+| Keyword | Purpose |
+|---|---|
+| `entity` | Reserved for future use. Scanned as a keyword, but no grammar rule uses it, so it is a syntax error in a program and cannot be an identifier. |
+| `law` | Declares a function (a rule). It can read and change variables in the scopes around it. |
+| `evolve` | Repeats a statement until the `until` condition holds (while and do-while forms). |
+| `until` | Gives the stopping condition of an `evolve`; the loop stops when it is truthy. |
+| `when` | Conditional (the language's if). |
+| `otherwise` | The else branch of a `when`. |
+| `var` | Declares a variable (an initializer is required). |
+| `print` | Prints a value. |
+| `return` | Returns a value from a law. |
+| `and` / `or` | Logical conjunction and disjunction (both short-circuit). |
+| `true` / `false` | Boolean literals. |
+| `nil` | The absence of a value. |
+
+### Operators
 | Operator | Category | Operands | Associativity | Precedence (0 = tightest) |
 |---|---|---|---|---|
 | `( )` grouping | grouping | one expression | none | overrides all precedence |
@@ -51,6 +67,8 @@ Exit codes: 0 when the program ran to completion, 64 for wrong command-line usag
 | `and` | logical | binary | left | 6 |
 | `or` | logical | binary | left | 7 |
 | `=` | assignment | binary | right | 8 (loosest) |
+
+`{ } , ;` are punctuation. `:`, `->` and `.` are scanned but no grammar rule uses them yet.
 
 #### Additional Tokens
 `{ }` delimits blocks, `,` separates parameters and arguments, and  `;` terminates statements. `:`, `->` and `.` are scanned but no grammar rule uses them yet.
@@ -112,7 +130,7 @@ statement   → printStmt | exprStmt | block | whenStmt | evolveStmt | returnStm
 printStmt   → "print" expression ";"
 exprStmt    → expression ";"
 block       → "{" declaration* "}"
-whenStmt    → "when" "(" expression ")" statement ( "otherwise" statement )? ;
+whenStmt    → "when" "(" expression ")" statement ( "otherwise" statement )?
 evolveStmt  → "evolve" "until" "(" expression ")" statement 
               | "evolve" statement "until" "(" expression ")" ";"
 returnStmt  → "return" expression? ";"
@@ -124,8 +142,9 @@ equality    → comparison ( ( "!=" | "==" ) comparison )*
 comparison  → term ( ( ">" | ">=" | "<" | "<=" ) term )*
 term        → factor ( ( "-" | "+" ) factor )*
 factor      → unary ( ( "/" | "*" | "%" ) unary )*
-unary       → ( "!" | "-" ) unary | primary
+unary       → ( "!" | "-" ) unary | primary | call
 call        → primary ( "(" arguments? ")" )*
+arguments   → expression ( "," expression )*
 primary     → NUMBER | STRING | "true" | "false" | "nil" | IDENTIFIER | "(" expression ")"
 ```
 
@@ -181,7 +200,7 @@ Values of different kinds are never equal (`1 == "1"` is `false`), and comparing
 - Numbers: whole numbers print without a decimal part (10, not 10.0); other numbers print as they are (2.5 prints as 2.5)
 - Nil: `nil`
 - Strings: without quotes
-- Functions: <law name>
+- Functions: <law name\>
 
 ### Truthiness
 
@@ -226,12 +245,22 @@ Values of different kinds are never equal (`1 == "1"` is `false`), and comparing
 - Recursion and mutual recursion work, because names are looked up when the call runs.
 - Closures: a law keeps its defining scope alive, so captured variables persist between calls. Each call to a factory creates its own scope, so two counters from one factory are independent.
 
-## Native functions
-
+#### Native functions
 
 | Name | Arguments | Returns | Notes |
 |---|---|---|---|
 | [name] | [count and types] | [type] | [caveats] |
+
+
+### Language decisions
+
+- Paradigm: imperative (mutable variables, statements run in order) with first-class functions.
+- Mutability: variables change through assignment, which updates an existing binding and never creates one.
+- Typing and binding time: dynamically typed. A name is bound to a value when its `var` or `law` statement runs, and lookups happen when the name is used. A variable may hold a different type after assignment.
+- Visibility: a binding is visible from the moment its declaration runs until its scope ends. Reading it earlier is an "Undefined variable" runtime error. A function body may still use a global that is declared after the function, as long as it exists when the function is called.
+- Storage lifetime: storage begins when the declaration runs and ends when nothing references its scope any more (scopes are reference counted). That is normally when the block or call ends, but a closure that captured the scope keeps it alive longer. Global bindings last until the program or REPL session ends.
+- Output: the `print` statement. In the REPL, a bare expression also prints its value.
+- Evaluation order: left to right, including call arguments. `and` and `or` return the operand that decided the result.
 
 
 ## Errors and diagnostics
@@ -266,7 +295,17 @@ Message format:
 
 
 ```
-[specific tests]...
+| Folder | What it covers |
+|---|---|
+| `when/` | conditionals: each branch, nested `when`, `otherwise` chains, a dangling `otherwise` binding to the nearest `when`, and `0` being truthy |
+| `evolve/` | both loop forms (condition checked first can run zero times, body first runs at least once), and variable scope inside the loop body |
+| `short-circuit/` | `and` / `or` skip the right side when the left decides, run it when needed, and return the operand |
+| `return/` | bare `return`, return from nested `when`, return from inside a loop |
+| `higher-order/` | functions as values and closures: passing and returning functions, independent counters, lexical scope, loop capture, recursion and mutual recursion |
+| `arrays/` | array literals (empty, single, mixed types, strings), index read, element assignment, aliasing, equality, truthiness, and arrays captured by a closure |
+| `native/` | native functions: `pow` (basic, zero exponent, negative base, negative exponent), `random` and `seed` (same seed, different seed, advancing, range, `seed` returning nil), and `bound` (value above, below and inside the range) |
+| `programs/` | whole programs run through the interpreter (`sample1`, `sample2`) |
+| `errors/` | syntax errors (unclosed call arguments, missing law name, unclosed parameter list, missing `;` after `return`, unclosed `[`) and runtime errors (arity, calling a non-function, top-level `return`, array index out of range for reads and writes, indexing a non-array, a non-numeric index) |
 ```
 
 Run locally with:
@@ -326,5 +365,5 @@ State is mutable because the focus of a rule-based simulation is how values evol
 |---|---|
 | Lab 2 | Added the parser, the grammar, and `--parse` output. |
 | Lab 3 | Added the evaluator: values, truthiness, operators, runtime errors (exit 70), and `--eval`. |
-| Lab 4 | Added `var`, assignment, blocks, scopes (Context), plain `./run`, and the REPL keeping state. |
+| Lab 4 | Added `var`, assignment, blocks, scope---s (Context), plain `./run`, and the REPL keeping state. |
 | Lab 5 | Added `when` / `otherwise`, `evolve` (while and do-while), `law` functions, calls, `return`, closures, native functions, and arity checking. |
