@@ -1,0 +1,13 @@
+var a = [10, 20, 30];
+print a;          // expect: [10, 20, 30]
+print a[0];       // expect: 10
+a[1] = 99;
+print a;          // expect: [10, 99, 30]
+
+var i = 0;
+var sum = 0;
+evolve until (i == 3) {
+  sum = sum + a[i];
+  i = i + 1;
+}
+print sum;        // expect: 139

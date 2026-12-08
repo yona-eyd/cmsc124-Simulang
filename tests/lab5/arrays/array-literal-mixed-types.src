@@ -1,0 +1,3 @@
+law double(x) { return x * 2; }
+var a = [1 + 1, "hi", true, nil, double(4)];
+print a;   // expect: [2, hi, true, nil, 8]

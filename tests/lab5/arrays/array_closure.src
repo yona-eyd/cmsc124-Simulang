@@ -1,0 +1,8 @@
+law makeList() {
+    var items = [0];
+    law bump() { items[0] = items[0] + 1; return items[0]; }
+    return bump;
+}
+var f = makeList();
+f();
+print f();            // expect: 2
