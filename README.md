@@ -41,7 +41,6 @@ Exit codes: 0 when the program ran to completion, 64 for wrong command-line usag
 
 | Keyword | Purpose |
 |---|---|
-| `entity` | Reserved for future use. Scanned as a keyword, but no grammar rule uses it, so it is a syntax error in a program and cannot be an identifier. |
 | `law` | Declares a function (a rule). It can read and change variables in the scopes around it. |
 | `evolve` | Repeats a statement until the `until` condition holds (while and do-while forms). |
 | `until` | Gives the stopping condition of an `evolve`; the loop stops when it is truthy. |
@@ -354,9 +353,8 @@ State is mutable because the focus of a rule-based simulation is how values evol
 7. The REPL reads one line at a time, so a multi-line `law` or block must be put in a file.
 8. A function stored in the scope it captured forms a reference cycle, so such scopes are never freed before the program ends.
 9. Very deep recursion can overflow the host stack and crash instead of raising a runtime error.
-10. `entity` is reserved but not implemented. Using it is a syntax error, and closures are how state is kept between calls.
-11. `:`, `->` and `.` are valid tokens but no grammar rule uses them.
-12. `--eval` runs only expression and print statements.
+10. `:`, `->` and `.` are valid tokens but no grammar rule uses them.
+11. `--eval` runs only expression and print statements.
 
 ## Changelog
 
