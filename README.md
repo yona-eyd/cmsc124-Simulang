@@ -318,16 +318,28 @@ python3 run_tests.py tests/lab1
 ## Sample code
 
 ```
-var energy = 100;
-var cost = 15;
-print energy;
-{
-  var cost = 40;
-  energy = energy - cost;
-  print energy;
+// scores.src - add up some scores and find the highest
+
+law add(a, b) {
+  return a + b;
 }
-energy = energy - cost;
-print energy;
+
+var scores = [72, 95, 88];
+var total = 0;
+var best = scores[0];
+
+var i = 0;
+evolve until (i == 3) {
+  total = add(total, scores[i]);
+  when (scores[i] > best) {
+    best = scores[i];
+  }
+  i = i + 1;
+}
+
+print total;          // expect: 255
+print best;           // expect: 95
+print pow(2, 3);      // expect: 8
 ```
 
 Output:
